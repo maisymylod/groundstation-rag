@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "groundstation-rag"
+version = "0.1.0"
+description = "Cited retrieval over the Heliosnet engineering / standards corpus, with a CI-gated, deterministic retrieval-quality eval (LlamaIndex, Qdrant or in-memory)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+# Core install covers corpus synthesis, indexing, and the deterministic eval
+# (CPU, no model download, no infrastructure).
+dependencies = [
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "llama-index-core>=0.11",
+]
+
+[project.optional-dependencies]
+# Qdrant-backed vector store for the docker compose demo.
+qdrant = ["qdrant-client>=1.9"]
+# Optional, supplementary neural embedding (not exercised by CI).
+sbert = ["sentence-transformers>=3.0"]
+# Optional, supplementary LLM-judge faithfulness (not gated).
+judge = ["anthropic>=0.39"]
+dev = ["pytest>=8.0", "pytest-cov>=5.0"]
+
+[project.scripts]
+groundstation-rag-corpus = "groundstation_rag.corpus.generate:main"
+groundstation-rag-eval = "groundstation_rag.eval.harness:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["groundstation_rag"]
+# The Qdrant store needs a running service and the optional sbert/judge paths
+# need downloads / an API key; excluded from the coverage floor and exercised by
+# the documented demo, not CI. The deterministic core (corpus, embed, retriever,
+# metrics, report, harness.run) is fully covered.
+omit = [
+    "*/rag/store.py",
+]

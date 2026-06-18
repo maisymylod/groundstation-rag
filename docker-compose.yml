@@ -1,0 +1,18 @@
+# Qdrant-backed retrieval demo. The default (in-memory) path needs no services;
+# this stack exists to show the same cited results served from a real vector DB.
+# Port 6633 avoids clashing with a default Qdrant on 6333.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.9.0
+    ports:
+      - "6633:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/6333"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  qdrant_data:

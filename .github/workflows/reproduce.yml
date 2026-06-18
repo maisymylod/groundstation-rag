@@ -1,0 +1,41 @@
+name: reproduce-eval
+
+# Nightly guard: re-derive the committed retrieval-quality report from a clean
+# checkout. The corpus generator and the deterministic metrics reproduce
+# byte-for-byte, so this should commit nothing. If the report changed, a
+# dependency or the generator drifted: the job commits the refreshed report under
+# the pipeline's own identity, only on a real change, never an empty commit.
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Re-derive corpus + eval report
+        run: |
+          python -m groundstation_rag.corpus.generate
+          python -m groundstation_rag.eval.harness --gate --no-history
+      - name: Commit only if the report changed
+        run: |
+          git config user.name "heliosnet-ci[bot]"
+          git config user.email "heliosnet-ci[bot]@users.noreply.github.com"
+          if git diff --quiet -- artifacts/EVAL.md corpus evalset; then
+            echo "eval reproduced unchanged; nothing to commit"
+          else
+            git add artifacts/EVAL.md corpus evalset
+            git commit -m "ci: retrieval eval drifted; refreshing committed corpus and report"
+            git push
+          fi

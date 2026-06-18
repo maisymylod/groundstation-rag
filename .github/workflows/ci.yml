@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Tests + retrieval-quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (core + dev; CPU, no model download, no infrastructure)
+        run: pip install -e ".[dev]"
+      - name: Tests + quality gate (metric calibration + coverage >= 90%)
+        run: pytest --cov=groundstation_rag --cov-report=term-missing --cov-fail-under=90
+      - name: Regenerate corpus and enforce the retrieval-quality gate
+        # Rebuilds the synthetic corpus + held-out QA from the seed, then fails
+        # the build if citation accuracy, recall@k, MRR, or context relevance
+        # regress below the thresholds in config.py. This is the build gate.
+        run: |
+          python -m groundstation_rag.corpus.generate
+          python -m groundstation_rag.eval.harness --gate --no-history
+      - name: Upload eval report
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-eval-report
+          path: artifacts/

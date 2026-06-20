@@ -13,10 +13,10 @@ Corpus: 244 docs (240 synthetic + 4 seed playbooks), 1216 chunks. Held-out QA: 6
 
 | Metric | Value | Gate (fails build below) |
 |---|---|---|
-| Citation accuracy (top-1) | **0.9667** | 0.9 |
+| Citation accuracy (top-1) | **0.95** | 0.9 |
 | Recall@k (gold doc in top-k) | **1.0** | 0.95 |
-| MRR (gold citation) | **0.9764** | 0.9 |
-| Context relevance (overlap vs gold) | **0.4841** | 0.4 |
+| MRR (gold citation) | **0.975** | 0.9 |
+| Context relevance (overlap vs gold) | **0.4846** | 0.4 |
 | Faithfulness (gold answer in context) | **1.0** | (reported) |
 
 ## History

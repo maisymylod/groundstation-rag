@@ -128,6 +128,10 @@ constellation        groundstation                 groundstation-rag (this repo)
   does not exist), `Retriever.build` fails fast with `RuntimeError("empty
   corpus")` rather than building an unusable index. Regenerate it with
   `make corpus`.
+- **TF-IDF vocabulary cap.** The default embedder keeps the top 4096 terms by
+  frequency (`TFIDF_MAX_FEATURES`). On a larger corpus, rare-but-relevant terms
+  can be dropped; the embedder logs a warning when the cap is hit. Raise the cap
+  to widen the vocabulary, at the cost of changing the (gated) metrics.
 
 ## Capabilities demonstrated
 

@@ -34,6 +34,12 @@ N_SYNTHETIC_DOCS = 240
 # Default retrieval depth used by the eval harness.
 TOP_K = 5
 
+# TF-IDF vocabulary cap. The embedder keeps the top terms by frequency; if the
+# corpus has more unique 1-2grams than this, rare terms are dropped and the
+# embedder logs a warning. Override with TFIDF_MAX_FEATURES. Changing it changes
+# the embeddings (and thus the gated metrics), so the default is held at 4096.
+TFIDF_MAX_FEATURES = 4096
+
 # Enforced CI gate thresholds. A regression below any of these fails the build.
 # They are the *deterministic, gold-citation* metrics, not an LLM judge.
 # Thresholds are set below the real measured numbers (see README / artifacts/
@@ -62,6 +68,11 @@ def qdrant_url() -> str:
 def embedding_kind() -> str:
     """'tfidf' (default, deterministic, CI-safe) or 'sbert' (optional, supplementary)."""
     return os.environ.get("RAG_EMBEDDING", "tfidf")
+
+
+def tfidf_max_features() -> int:
+    """TF-IDF vocabulary cap; override with TFIDF_MAX_FEATURES."""
+    return int(os.environ.get("TFIDF_MAX_FEATURES", TFIDF_MAX_FEATURES))
 
 
 def sbert_model() -> str:

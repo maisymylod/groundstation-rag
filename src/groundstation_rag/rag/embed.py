@@ -15,10 +15,13 @@ Two embedders share one interface:
 """
 from __future__ import annotations
 
+import logging
 from typing import Protocol
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
+
+logger = logging.getLogger(__name__)
 
 
 class Embedder(Protocol):
@@ -31,6 +34,7 @@ class Embedder(Protocol):
 
 class TfidfEmbedder:
     def __init__(self, max_features: int = 4096):
+        self._max_features = max_features
         self._vec = TfidfVectorizer(
             max_features=max_features,
             stop_words="english",
@@ -42,6 +46,12 @@ class TfidfEmbedder:
     def fit(self, texts: list[str]) -> "TfidfEmbedder":
         self._vec.fit(texts)
         self.dim = len(self._vec.vocabulary_)
+        if self.dim >= self._max_features:
+            logger.warning(
+                "TF-IDF vocabulary hit the max_features cap (%d); rare terms may be "
+                "dropped from retrieval. Raise TFIDF_MAX_FEATURES to widen it.",
+                self._max_features,
+            )
         return self
 
     def transform(self, texts: list[str]) -> np.ndarray:
@@ -73,9 +83,13 @@ class SbertEmbedder:  # pragma: no cover - optional path, needs a model download
         return self.transform([text])[0]
 
 
-def build_embedder(kind: str = "tfidf", sbert_model: str | None = None) -> Embedder:
+def build_embedder(
+    kind: str = "tfidf", sbert_model: str | None = None, max_features: int | None = None
+) -> Embedder:
     if kind == "sbert":  # pragma: no cover - optional path, needs a model download
         from ..config import sbert_model as default_sbert
 
         return SbertEmbedder(sbert_model or default_sbert())
-    return TfidfEmbedder()
+    from ..config import tfidf_max_features
+
+    return TfidfEmbedder(tfidf_max_features() if max_features is None else max_features)

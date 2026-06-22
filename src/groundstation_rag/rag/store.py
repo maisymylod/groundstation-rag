@@ -39,7 +39,11 @@ class InMemoryVectorStore:
         v = np.asarray(vector, dtype=np.float32)
         norms = np.linalg.norm(self._vecs, axis=1) * (np.linalg.norm(v) or 1e-9)
         sims = (self._vecs @ v) / np.where(norms == 0, 1e-9, norms)
-        order = np.argsort(sims)[::-1][:k]
+        # Rank by descending similarity, breaking ties by ascending chunk id.
+        # np.argsort is not stable, so equal-scoring chunks would otherwise come
+        # back in an order that depends on array position, making the top-1
+        # citation metric flaky on synonymous chunks.
+        order = sorted(range(len(self._ids)), key=lambda i: (-float(sims[i]), self._ids[i]))[:k]
         return [(self._meta[i], float(sims[i])) for i in order]
 
 

@@ -122,6 +122,13 @@ constellation        groundstation                 groundstation-rag (this repo)
   report renders a metric-over-time sparkline so the quality story stays current
   and backed by reproducible numbers.
 
+## Limitations / what can go wrong
+
+- **Empty or missing corpus.** If the corpus directory has no `*.md` files (or
+  does not exist), `Retriever.build` fails fast with `RuntimeError("empty
+  corpus")` rather than building an unusable index. Regenerate it with
+  `make corpus`.
+
 ## Capabilities demonstrated
 
 Retrieval-augmented generation over a large corpus (LlamaIndex nodes, embeddings,

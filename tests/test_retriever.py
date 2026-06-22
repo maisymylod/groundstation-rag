@@ -43,3 +43,19 @@ def test_in_memory_store_cosine_ranking():
     out = store.search(np.array([1.0, 0.0], dtype=np.float32), k=2)
     assert out[0][0]["doc"] == "a"  # exact match ranks first
     assert out[1][0]["doc"] == "c"  # nearest neighbour second
+
+
+def test_build_raises_on_empty_corpus(tmp_path):
+    import pytest
+
+    # An empty corpus directory must fail fast, not build an unusable index.
+    with pytest.raises(RuntimeError, match="empty corpus"):
+        Retriever.build(corpus_dir=tmp_path, backend="memory")
+
+
+def test_build_raises_on_missing_corpus_dir(tmp_path):
+    import pytest
+
+    missing = tmp_path / "does-not-exist"
+    with pytest.raises(RuntimeError, match="empty corpus"):
+        Retriever.build(corpus_dir=missing, backend="memory")

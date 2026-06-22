@@ -59,3 +59,31 @@ def test_build_raises_on_missing_corpus_dir(tmp_path):
     missing = tmp_path / "does-not-exist"
     with pytest.raises(RuntimeError, match="empty corpus"):
         Retriever.build(corpus_dir=missing, backend="memory")
+
+
+def test_tfidf_caps_and_warns_when_vocab_hits_max_features(caplog):
+    import logging
+
+    e = TfidfEmbedder(max_features=2)
+    with caplog.at_level(logging.WARNING):
+        e.fit(["alpha beta gamma", "delta epsilon zeta", "eta theta iota"])
+    assert e.dim <= 2
+    assert any("max_features" in r.getMessage() for r in caplog.records)
+
+
+def test_tfidf_does_not_warn_under_the_cap(caplog):
+    import logging
+
+    e = TfidfEmbedder(max_features=100)
+    with caplog.at_level(logging.WARNING):
+        e.fit(["alpha beta", "gamma delta"])
+    assert not any("max_features" in r.getMessage() for r in caplog.records)
+
+
+def test_build_embedder_respects_max_features():
+    from groundstation_rag.rag.embed import build_embedder
+
+    e = build_embedder("tfidf", max_features=3).fit(
+        ["alpha beta charlie delta echo", "foxtrot golf hotel india"]
+    )
+    assert e.dim <= 3
